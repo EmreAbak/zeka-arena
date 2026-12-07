@@ -6,8 +6,8 @@ import { h, acikOnayiKapat } from './ui/dom.js';
 import { PLATFORM_ADI, YEREL_NOT } from './ayar.js';
 
 const depo = depoOlustur(yerelSurucu());
-const ctx = { depo, kullanici: null, tarih: bugun(), temizle: null, enter: null, anahtar: '', sureLimitMs: null, git: (k) => { location.hash = k; } };
-window.__sg = { depo, ctx }; // test ve hata ayıklama için (ctx.sureLimitMs: test kancası, süreyi kısaltır)
+const ctx = { depo, kullanici: null, tarih: bugun(), temizle: null, enter: null, anahtar: '', git: (k) => { location.hash = k; } };
+window.__sg = { depo, ctx }; // test ve hata ayıklama için
 
 const EKRANLAR = {
   '': ['ana', false], giris: ['giris', false], challenge: ['challenge', true], oyun: ['oyun', true],

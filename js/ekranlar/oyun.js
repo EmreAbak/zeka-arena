@@ -1,7 +1,7 @@
-// Tek soru ekranı: geri sayım halkası, cevap, tekrar dene, cevabı gör, puan animasyonu.
+// Tek soru ekranı: yukarı sayan süre göstergesi (süre sınırı yok), cevap, tekrar dene, cevabı gör, puan animasyonu.
 // mod: 'challenge' (kayıtlı, deneme tavanlı) | 'antrenman' (sınırsız deneme, puansız).
 // Durumlar: 'oynuyor' -> (yanlış) 'yanlis' -> (tekrar dene) 'oynuyor' ... -> 'kilit'.
-// Kilit: doğru cevap, süre dolması, "cevabı gör" ya da "geç". Kayıt yalnız kilitlenince yazılır.
+// Kilit: doğru cevap, "cevabı gör", tahmin hakkı bitmesi ya da "geç". Süre sınırı yok; süre yalnız hız bonusu ve sıralama için ölçülür. Kayıt yalnız kilitlenince yazılır.
 import { h, sayiyaSay, sn, onayPenceresi, acikOnayiKapat } from '../ui/dom.js';
 import { gunlukSorular, soruUret, OYUN_ADI, OYUNLAR } from '../cekirdek/gunluk.js';
 import { puanla, kismiPuanla, denemeTavani, SURE_LIMIT_MS } from '../cekirdek/puan.js';
@@ -11,7 +11,6 @@ import { agirlikBileseni, hafizaBileseni, gizliBileseni } from './oyun-parcalari
 const BILESEN = { kup: kupBileseni, islem: islemBileseni, dikdortgen: dikdortgenBileseni, agirlik: agirlikBileseni, hafiza: hafizaBileseni, gizli: gizliBileseni };
 const SON = OYUNLAR.length - 1; // son günlük sorunun sırası
 const SIFIR = { taban: 0, bonus: 0, toplam: 0 };
-const HALKA_R = 26, HALKA_C = 2 * Math.PI * HALKA_R;
 
 export async function goster(ctx, kok, [mod, p]) {
   let oyun, soru, idx = -1;
@@ -29,14 +28,14 @@ export async function goster(ctx, kok, [mod, p]) {
     soru = soruUret(oyun, 'antrenman-' + Math.random().toString(36).slice(2), 'orta');
   }
 
-  const LIMIT = ctx.sureLimitMs || SURE_LIMIT_MS; // sureLimitMs: yalnız test kancası
+  const LIMIT = SURE_LIMIT_MS; // yalnız hız bonusu penceresi (60 sn); aşılınca bonus 0, oyun sürer
   let t0 = performance.now(); // hazırlık (ör. Hafıza deseni) bitince sıfırlanır
-  const gecen = () => Math.min(LIMIT, Math.round(performance.now() - t0));
+  const gecen = () => Math.round(performance.now() - t0); // sınırsız; kaydedilen süre sıralamada eşitlik bozar
   let durum = 'oynuyor', deneme = 0, sonYanlis = null, sonrakiEl = null, zamanlayici = null, bitti = false;
 
-  const sayiEl = h('span', { 'data-testid': 'sayac', role: 'timer' }, String(Math.ceil(LIMIT / 1000)));
-  const halka = h('div', { sinif: 'halka', html: `<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle class="iz" cx="32" cy="32" r="${HALKA_R}"/><circle class="ilerle" cx="32" cy="32" r="${HALKA_R}" stroke-dasharray="${HALKA_C.toFixed(2)}" stroke-dashoffset="0"/></svg>` }, sayiEl);
-  const halkaYay = halka.querySelector('.ilerle');
+  const mmss = (ms) => { const t = Math.floor(ms / 1000); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+  const sayiEl = h('span', { 'data-testid': 'sayac', role: 'timer', 'aria-label': 'geçen süre' }, '00:00');
+  const sure = h('div', { sinif: 'sure-yukari' }, sayiEl);
   const adimMetni = challenge ? `${idx + 1}/${OYUNLAR.length}` : 'Antrenman';
   const bar = h('div', { sinif: 'ilerleme', 'aria-label': 'ilerleme' },
     OYUNLAR.map((_, i) => h('span', { sinif: 'nokta' + (challenge ? (i === idx ? ' su' : i < idx ? ' bitti' : '') : (i === OYUNLAR.indexOf(oyun) ? ' su' : '')) })));
@@ -62,7 +61,7 @@ export async function goster(ctx, kok, [mod, p]) {
       h('div', { sinif: 'oyun-baslik' },
         h('div', { sinif: 'adim-etiketi' }, h('span', { sinif: 'adim-no', 'data-testid': 'adim-no' }, adimMetni), challenge ? h('span', { sinif: 'soluk' }, 'Günlük Challenge') : h('span', { sinif: 'soluk' }, 'puansız · sınırsız deneme')),
         h('h2', {}, OYUN_ADI[oyun])),
-      halka),
+      sure),
     bar, bilesen.el, ipucu, eylem, geri);
   eylemCiz();
   kok.replaceChildren(kart);
@@ -74,13 +73,8 @@ export async function goster(ctx, kok, [mod, p]) {
 
   function sayaciBaslat() {
     t0 = performance.now();
-    zamanlayici = setInterval(() => {
-      const kalan = Math.max(0, LIMIT - (performance.now() - t0));
-      sayiEl.textContent = Math.ceil(kalan / 1000);
-      halkaYay.style.strokeDashoffset = (HALKA_C * (1 - kalan / LIMIT)).toFixed(2);
-      halka.classList.toggle('az', kalan < Math.min(10000, LIMIT / 3));
-      if (kalan <= 0) kilitle('sure');
-    }, 100);
+    zamanlayici = setInterval(() => { sayiEl.textContent = mmss(performance.now() - t0);
+    }, 250);
   }
   ctx.temizle = () => { bitti = true; clearInterval(zamanlayici); bilesen.temizle?.(); acikOnayiKapat(); };
   if (bilesen.hazirla) {
@@ -151,7 +145,7 @@ export async function goster(ctx, kok, [mod, p]) {
     if (onay && durum !== 'kilit') kilitle('cevap');
   }
 
-  // neden: 'dogru' | 'sure' | 'cevap' | 'pas'
+  // neden: 'dogru' | 'hak' | 'cevap' | 'pas'
   async function kilitle(neden) {
     if (durum === 'kilit') return;
     durum = 'kilit';
@@ -173,11 +167,11 @@ export async function goster(ctx, kok, [mod, p]) {
     }
     bilesen.el.inert = true; kart.classList.add('kilitli');
     eylemCiz();
-    const goster_ = !dogru; // süre doldu / cevap görüldü: doğru cevabı göster
+    const goster_ = !dogru; // cevap görüldü / hak bitti: doğru cevabı göster
     const panel = goster_ ? bilesen.cevapGoster() : null;
     if (goster_) kart.classList.remove('kilitli'); // tabloda vurgulanan cevap soluk görünmesin
     const puanEl = h('div', { sinif: 'buyuk', 'data-testid': 'puan' }, challenge ? '0' : (dogru ? '✓' : '·'));
-    const etiket = dogru ? 'Doğru!' : neden === 'cevap' ? 'Cevap görüldü' : neden === 'hak' ? 'Tahmin hakkın bitti' : 'Süre doldu';
+    const etiket = dogru ? 'Doğru!' : neden === 'cevap' ? 'Cevap görüldü' : 'Tahmin hakkın bitti';
     let alt;
     if (dogru) {
       const ozetD = bilesen.ozetDogru ? bilesen.ozetDogru() + ' · ' : '';
@@ -186,10 +180,8 @@ export async function goster(ctx, kok, [mod, p]) {
         : `${ozetD}${sn(sureMs)} · ${deneme}. denemede`;
     } else if (neden === 'hak') {
       alt = challenge ? 'Tüm tahmin haklarını kullandın · 0 puan' : 'Antrenman: puan yok';
-    } else if (neden === 'cevap') {
-      alt = challenge ? '0 puan · bu soru yanlış sayılır · seri bozulmaz' : 'Antrenman: puan yok';
     } else {
-      alt = challenge ? (puan.toplam ? `Son denemendeki kısmi puan yazıldı · ${sonYanlis.sonuc.bulunan}/${sonYanlis.sonuc.toplam} bulundu` : 'Bu soru 0 puan.') : 'Antrenman: puan yok';
+      alt = challenge ? (puan.toplam ? `Son denemendeki kısmi puan yazıldı · ${sonYanlis.sonuc.bulunan}/${sonYanlis.sonuc.toplam} bulundu` : '0 puan · bu soru yanlış sayılır · seri bozulmaz') : 'Antrenman: puan yok';
     }
     sonrakiEl = challenge
       ? h('a', { sinif: 'dugme ana buyuk-dugme', href: sonraki, 'data-testid': 'sonraki' }, idx < SON ? 'Sonraki soru' : 'Sonucu gör')

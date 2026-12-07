@@ -157,13 +157,15 @@ export function gizliBileseni(soru, { gonderTetik }) {
   const satir = (g, no) => h('li', { 'data-testid': 'gizli-satir', 'data-tahmin': g.tahmin },
     h('span', { sinif: 'no' }, no + '.'),
     h('span', { sinif: 'rakamlar' }, [...g.tahmin].map((c) => h('span', {}, c))),
-    h('span', { sinif: 'ipuclari' },
-      h('span', { sinif: 'ip dogru-yer', 'data-testid': 'ip-dogru' }, `${g.dogruYer} doğru yerde`),
-      h('span', { sinif: 'ip yanlis-yer', 'data-testid': 'ip-yanlis' }, `${g.yanlisYer} yanlış yerde`)));
+    h('span', { sinif: 'sayi dogru-yer', 'data-testid': 'ip-dogru', 'aria-label': `${g.dogruYer} doğru` }, String(g.dogruYer)),
+    h('span', { sinif: 'sayi yanlis-yer', 'data-testid': 'ip-yanlis', 'aria-label': `${g.yanlisYer} yanlış` }, String(g.yanlisYer)));
+  const baslik = h('div', { sinif: 'gizli-baslik', 'data-testid': 'gizli-baslik' },
+    h('span'), h('span', {}, 'Tahmin'), h('span', { sinif: 'b-dogru' }, 'Doğru'), h('span', { sinif: 'b-yanlis' }, 'Yanlış'));
+  const ipucuSatiri = h('p', { sinif: 'soluk gizli-ipucu-satiri', 'data-testid': 'gizli-ipucu-satiri' }, 'Doğru: rakam da yeri de doğru · Yanlış: rakam var ama yeri yanlış');
   const el = h('div', {},
     h('p', { sinif: 'soru-baslik' }, 'Gizli sayıyı bul.'),
-    h('p', { sinif: 'soluk' }, `${soru.hane} haneli, rakamları birbirinden farklı bir sayı tuttum; ilk hane 0 olabilir. En çok ${soru.enCok} tahmin hakkın var. Her tahminden sonra kaç rakamın doğru yerde, kaçının yanlış yerde olduğunu söylerim.`),
-    sayac, liste,
+    h('p', { sinif: 'soluk' }, `${soru.hane} haneli, rakamları birbirinden farklı bir sayı tuttum; ilk hane 0 olabilir. En çok ${soru.enCok} tahmin hakkın var. Her tahminden sonra kaç rakamın Doğru, kaçının Yanlış olduğunu söylerim.`),
+    sayac, ipucuSatiri, baslik, liste,
     h('div', { sinif: 'cevap-satir' }, giris), tus,
     h('p', { sinif: 'soluk kucuk-yazi' }, '"Tekrar dene" aynı sayıyı baştan başlatır; yeni hak sayılmaz, deneme tavanı uygulanır.'));
   setTimeout(() => { if (!DAR()) giris.focus(); }, 50);

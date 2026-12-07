@@ -1,4 +1,4 @@
-// Puanlama: doğru = 100 + hız bonusu (0..100, süreyle doğrusal azalır). Yanlış/süre doldu = 0.
+// Puanlama: doğru = 100 + hız bonusu (0..100, süreyle doğrusal azalır). Yanlış = 0. Süre sınırı yok; 60 sn sonra bonus 0, oyun sürer.
 // Deneme tavanı (Günlük Challenge, TEK KURAL YERİ; sunucu ileride aynısını uygular):
 // 1. deneme tam, 2. deneme en çok %50, 3. ve sonrası en çok %25 (hız bonusu dahil, üst sınır yok).
 // Antrenman puansızdır; bu dosyadaki fonksiyonları çağırmaz.
